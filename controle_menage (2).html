@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Contrôle Ménage — La Conciergerie des Sacres</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #2d8a4e; --green-light: #e6f4ec; --green-text: #1a5c32;
+    --red: #c0392b; --red-light: #fdecea; --red-text: #7b1d14;
+    --neutral: #f5f4f0; --border: #dddbd4; --text: #1a1a18; --text-muted: #6b6960;
+    --white: #ffffff; --accent: #2d3e50; --radius: 10px; --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0ede6; color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: 80px; }
+  header { background: var(--accent); color: white; padding: 18px 20px 16px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 16px; font-weight: 600; } header p { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+  .progress-bar { height: 3px; background: rgba(255,255,255,0.2); }
+  .progress-bar-fill { height: 100%; background: #4fc87a; transition: width 0.3s ease; border-radius: 2px; }
+  .meta-card { background: var(--white); margin: 16px 14px 8px; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .meta-grid .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  input[type="text"], input[type="date"], textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--neutral); outline: none; transition: border-color 0.15s; }
+  input[type="text"]:focus, input[type="date"]:focus, textarea:focus { border-color: var(--accent); background: var(--white); }
+  textarea { resize: vertical; min-height: 70px; }
+  .section { margin: 10px 14px 0; }
+  .section-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--accent); color: white; border-radius: var(--radius) var(--radius) 0 0; cursor: pointer; user-select: none; }
+  .section-header h2 { font-size: 14px; font-weight: 600; letter-spacing: 0.03em; flex: 1; text-transform: uppercase; }
+  .section-header .section-stats { font-size: 12px; opacity: 0.75; display: flex; gap: 8px; align-items: center; }
+  .badge-ok { background: #4fc87a33; color: #c8f0d5; padding: 2px 7px; border-radius: 20px; font-size: 11px; }
+  .badge-nok { background: #f4504033; color: #ffb3ae; padding: 2px 7px; border-radius: 20px; font-size: 11px; }
+  .section-toggle { font-size: 18px; transition: transform 0.2s; }
+  .section-header.collapsed .section-toggle { transform: rotate(-90deg); }
+  .section-body { background: var(--white); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+  .section-body.hidden { display: none; }
+  .check-row { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid #f0ede6; transition: background 0.1s; }
+  .check-row:last-child { border-bottom: none; }
+  .check-main { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .check-label { font-size: 14px; font-weight: 500; }
+  .check-remark { font-size: 12px; color: var(--text-muted); font-style: italic; border: none; outline: none; width: 100%; font-family: inherit; background: transparent; padding: 4px 0; border-bottom: 1px dashed var(--border); transition: border-color 0.15s; }
+  .check-remark:focus { border-bottom-color: var(--accent); }
+  .check-remark::placeholder { color: #bbb; }
+  .check-actions { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 12px 10px 0; }
+  .btn-ok, .btn-nok { border: none; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 5px 10px; cursor: pointer; transition: all 0.15s; min-width: 58px; text-align: center; }
+  .btn-ok { background: #e8f5ed; color: #2d8a4e; border: 1.5px solid #b5dfc5; }
+  .btn-ok.active { background: var(--green); color: white; border-color: var(--green); }
+  .btn-nok { background: #fdecea; color: var(--red); border: 1.5px solid #f5c0bb; }
+  .btn-nok.active { background: var(--red); color: white; border-color: var(--red); }
+  .check-row.status-ok { background: #f4fbf6; }
+  .check-row.status-nok { background: #fff8f7; }
+  .photos-section, .general-remarks { margin: 10px 14px 0; background: var(--white); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .photos-section h2, .general-remarks h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 12px; }
+  .remarks-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .remarks-header h2 { margin-bottom: 0; }
+  .btn-generate { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px; border: 1.5px solid var(--accent); background: white; color: var(--accent); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .btn-generate:hover { background: var(--accent); color: white; }
+  .remarks-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+  .photo-upload-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; color: var(--text-muted); font-size: 13px; transition: all 0.2s; }
+  .photo-upload-zone:hover { border-color: var(--accent); background: #f7f6f2; }
+  .photo-upload-zone input[type="file"] { display: none; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .photo-thumb { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: var(--neutral); }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-delete { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,0.6); border: none; color: white; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .photo-caption-input { margin-top: 4px; font-size: 11px; padding: 4px 8px; border-radius: 6px; background: var(--neutral); border: 1px solid var(--border); width: 100%; font-family: inherit; }
+  .photo-item-wrapper { display: flex; flex-direction: column; }
+  .summary-bar { display: flex; gap: 8px; margin: 10px 14px 0; background: white; border-radius: var(--radius); padding: 12px 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .stat-chip { flex: 1; text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-chip .num { display: block; font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .chip-ok { background: #e6f4ec; color: #1a5c32; } .chip-nok { background: #fdecea; color: #7b1d14; } .chip-pending { background: #f5f4f0; color: #6b6960; }
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 14px; background: white; border-top: 1px solid var(--border); display: flex; gap: 10px; z-index: 200; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); }
+  .btn-reset { flex: 0 0 auto; padding: 12px 16px; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--white); color: var(--text-muted); transition: all 0.15s; }
+  .btn-pdf { flex: 1; padding: 13px; border-radius: var(--radius); font-size: 15px; font-weight: 700; cursor: pointer; border: none; background: var(--accent); color: white; transition: all 0.15s; }
+  .btn-pdf:active { transform: scale(0.98); }
+  .spinner { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.85); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 14px; font-size: 15px; color: var(--accent); font-weight: 600; }
+  .spinner.active { display: flex; }
+  .spin-ring { width: 40px; height: 40px; border: 3px solid #ddd; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* iOS Safari fixes */
+  input[type="text"], input[type="date"], textarea, .check-remark, .photo-caption-input {
+    font-size: 16px !important; /* prevents auto-zoom on focus in iOS */
+    -webkit-appearance: none;
+    border-radius: 8px;
+  }
+  input[type="date"] { -webkit-appearance: none; min-height: 40px; }
+  .check-remark { font-size: 16px !important; }
+  .photo-caption-input { font-size: 16px !important; }
+  /* Safe area for iPhone home bar */
+  .bottom-bar {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* Tap highlight removal */
+  button, input { -webkit-tap-highlight-color: transparent; }
+  /* Prevent text selection on buttons */
+  .btn-ok, .btn-nok, .btn-generate, .btn-pdf, .btn-reset, .section-header { -webkit-user-select: none; user-select: none; }
+  /* Smooth scrolling */
+  html { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+  /* Fix sticky header on iOS */
+  header { -webkit-sticky: sticky; position: sticky; top: 0; }
+
+  @media (min-width: 600px) { body { max-width: 720px; margin: 0 auto; } .meta-grid { grid-template-columns: 1fr 1fr 1fr; } .photo-grid { grid-template-columns: repeat(4, 1fr); } }
+</style>
+
+<script>
+// Fix iOS 100vh bug
+function setVH() {
+  document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
+}
+setVH();
+window.addEventListener('resize', setVH);
+window.addEventListener('orientationchange', function(){ setTimeout(setVH, 200); });
+</script>
+</head>
+<body>
+<div id="spinner" class="spinner"><div class="spin-ring"></div><span>Génération du PDF en cours…</span></div>
+<header>
+  <div><h1>🏠 Contrôle Ménage</h1><p>La Conciergerie des Sacres</p></div>
+</header>
+<div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+<div class="meta-card">
+  <div class="meta-grid">
+    <div><label>Date du contrôle</label><input type="date" id="ctrl-date" placeholder="JJ/MM/AAAA"></div>
+    <div><label>Effectué par</label><input type="text" id="ctrl-agent" placeholder="Prénom Nom"></div>
+    <div class="full"><label>Logement</label><input type="text" id="ctrl-logement" placeholder="Nom ou adresse du logement"></div>
+  </div>
+</div>
+<div class="summary-bar">
+  <div class="stat-chip chip-ok"><span class="num" id="count-ok">0</span>OK</div>
+  <div class="stat-chip chip-nok"><span class="num" id="count-nok">0</span>Non OK</div>
+  <div class="stat-chip chip-pending"><span class="num" id="count-pending">0</span>En attente</div>
+</div>
+<div id="sections-container"></div>
+<div class="general-remarks">
+  <div class="remarks-header">
+    <h2>Remarques générales</h2>
+    <button class="btn-generate" onclick="generateRemarks()">✦ Générer le résumé</button>
+  </div>
+  <div class="remarks-hint" id="remarks-hint"></div>
+  <textarea id="general-remarks" placeholder="Observations, points d'attention, consignes… Appuie sur 'Générer' pour un résumé auto." rows="5"></textarea>
+</div>
+<div class="photos-section">
+  <h2>📷 Photos</h2>
+  <div class="photo-upload-zone" onclick="document.getElementById('photo-input').click()" style="cursor:pointer;-webkit-tap-highlight-color:transparent;">
+    <input type="file" id="photo-input" accept="image/*" multiple onchange="handlePhotos(event)">
+    <div style="font-size:28px;margin-bottom:6px">📷</div>
+    <div>Appuyer pour ajouter des photos</div>
+    <div style="font-size:11px;margin-top:4px;color:#aaa">JPG, PNG — plusieurs fichiers possibles</div>
+  </div>
+  <div class="photo-grid" id="photo-grid"></div>
+</div>
+<div style="height:16px"></div>
+<div class="bottom-bar">
+  <button class="btn-reset" onclick="resetAll()">🔄 Réinitialiser</button>
+  <button class="btn-pdf" onclick="generatePDF()">📄 Exporter en PDF</button>
+</div>
+<script>
+const SECTIONS=[{id:'cuisine',title:'Cuisine',items:['Sel','Poivre','Huile','Café / Thé','Sucre','Liquide vaisselle','Éponge','Capsules vaisselle','Plafonds (VMC)','Murs','Sol','Tiroirs et placards','Plans de travail et tables','Couverts, vaisselle et ustensiles','Évier / robinetterie (débit)','Réfrigérateur','Congélateur','Lave-vaisselle','Micro-onde','Four','Cafetière vide','Bouilloire vide','Fenêtre','Grille-pain','Plaque de cuisson','Poubelles','État des façades','Chauffage']},{id:'piecedevie',title:'Pièce de vie',items:['Wifi','Chaises','Tables','Plafonds','Murs','Plinthes','Sol','Déco','Canapé']},{id:'chambres',title:'Chambre(s)',items:['Lit','Draps','Serviettes','Plafonds','Murs','Plinthes','Sol','Déco','Fenêtres','Meubles']},{id:'sdb',title:'Salle de bains',items:['Papier toilette','Gel douche','Joints','Sol','Parois','Robinetterie / Colonne de douche','Tapis de bain','Vasques','Poubelles','Sèche-cheveux']},{id:'wc',title:'WC',items:['Cuvette','Brosse WC','Poubelle','Plafonds (VMC)','Sol','Murs']}];
+const state={};const photos=[];
+function initState(){SECTIONS.forEach(s=>{state[s.id]={};s.items.forEach(i=>{state[s.id][i]={status:null,remark:''};});});}
+function buildSections(){const c=document.getElementById('sections-container');c.innerHTML='';SECTIONS.forEach(section=>{const div=document.createElement('div');div.className='section';div.innerHTML=`<div class="section-header" onclick="toggleSection('${section.id}')"><h2>${section.title}</h2><div class="section-stats" id="stats-${section.id}"></div><span class="section-toggle">▾</span></div><div class="section-body" id="body-${section.id}">${section.items.map(item=>`<div class="check-row" id="row-${section.id}-${slugify(item)}"><div class="check-main"><span class="check-label">${item}</span><input class="check-remark" type="text" placeholder="Remarque…" oninput="setRemark('${section.id}','${item}',this.value)" value=""></div><div class="check-actions"><button class="btn-ok" id="ok-${section.id}-${slugify(item)}" onclick="setStatus('${section.id}','${item}','ok')">✓ OK</button><button class="btn-nok" id="nok-${section.id}-${slugify(item)}" onclick="setStatus('${section.id}','${item}','nok')">✗ NOK</button></div></div>`).join('')}</div>`;c.appendChild(div);});}
+function slugify(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'_');}
+function toggleSection(id){const h=document.getElementById('body-'+id).previousElementSibling;const b=document.getElementById('body-'+id);h.classList.toggle('collapsed');b.classList.toggle('hidden');}
+function setStatus(sid,item,st){const prev=state[sid][item].status;state[sid][item].status=(prev===st)?null:st;renderRow(sid,item);updateStats();}
+function setRemark(sid,item,v){state[sid][item].remark=v;}
+function renderRow(sid,item){const sl=slugify(item);const row=document.getElementById('row-'+sid+'-'+sl);const ok=document.getElementById('ok-'+sid+'-'+sl);const nok=document.getElementById('nok-'+sid+'-'+sl);const st=state[sid][item].status;row.className='check-row'+(st==='ok'?' status-ok':st==='nok'?' status-nok':'');ok.className='btn-ok'+(st==='ok'?' active':'');nok.className='btn-nok'+(st==='nok'?' active':'');}
+function updateStats(){let tOk=0,tNok=0,tP=0,tA=0;SECTIONS.forEach(s=>{let ok=0,nok=0;s.items.forEach(i=>{const st=state[s.id][i].status;if(st==='ok'){ok++;tOk++;}else if(st==='nok'){nok++;tNok++;}else tP++;tA++;});const el=document.getElementById('stats-'+s.id);if(el)el.innerHTML=(ok>0?`<span class="badge-ok">✓ ${ok}</span>`:'')+(nok>0?`<span class="badge-nok">✗ ${nok}</span>`:'');});document.getElementById('count-ok').textContent=tOk;document.getElementById('count-nok').textContent=tNok;document.getElementById('count-pending').textContent=tP;document.getElementById('progress-fill').style.width=(tA>0?Math.round((tOk+tNok)/tA*100):0)+'%';}
+function handlePhotos(e){Array.from(e.target.files).forEach(file=>{const r=new FileReader();r.onload=ev=>{photos.push({dataUrl:ev.target.result,caption:file.name.replace(/\.[^.]+$/,'')});renderPhotos();};r.readAsDataURL(file);});e.target.value='';}
+function renderPhotos(){const grid=document.getElementById('photo-grid');grid.innerHTML='';photos.forEach((p,i)=>{const w=document.createElement('div');w.className='photo-item-wrapper';w.innerHTML=`<div class="photo-thumb"><img src="${p.dataUrl}" alt="photo ${i+1}"><button class="photo-delete" onclick="deletePhoto(${i})">×</button></div><input class="photo-caption-input" type="text" placeholder="Légende…" value="${p.caption.replace(/"/g,'&quot;')}" oninput="photos[${i}].caption=this.value">`;grid.appendChild(w);});}
+function deletePhoto(i){photos.splice(i,1);renderPhotos();}
+
+function generateRemarks(){
+  const lines=[];
+  SECTIONS.forEach(s=>{
+    const nokItems=[];const remarkItems=[];
+    s.items.forEach(i=>{
+      const st=state[s.id][i].status;
+      const rm=state[s.id][i].remark.trim();
+      if(st==='nok'&&!rm) nokItems.push(i);
+      if(rm) remarkItems.push(i+(st==='nok'?' [NOK]':st==='ok'?' [OK]':'')+' : '+rm);
+    });
+    if(nokItems.length||remarkItems.length){
+      lines.push('— '+s.title.toUpperCase()+' —');
+      nokItems.forEach(i=>lines.push('  • '+i+' : NOK (aucune remarque)'));
+      remarkItems.forEach(r=>lines.push('  • '+r));
+      lines.push('');
+    }
+  });
+  const ta=document.getElementById('general-remarks');
+  const hint=document.getElementById('remarks-hint');
+  if(lines.length===0){
+    hint.textContent='Aucun élément NOK ni remarque trouvé pour le moment.';
+    hint.style.display='block';
+    return;
+  }
+  ta.value=lines.join('\n').trim();
+  hint.textContent='Résumé généré — tu peux le modifier librement ci-dessous.';
+  hint.style.display='block';
+  ta.focus();
+  ta.style.minHeight=(Math.max(5,lines.length)*1.6)+'em';
+}
+function resetAll(){if(!confirm('Remettre à zéro tout le contrôle ?'))return;initState();SECTIONS.forEach(s=>{s.items.forEach(i=>{renderRow(s.id,i);const row=document.getElementById('row-'+s.id+'-'+slugify(i));if(row){const r=row.querySelector('.check-remark');if(r)r.value='';}});});photos.length=0;renderPhotos();document.getElementById('general-remarks').value='';updateStats();}
+async function generatePDF(){
+const{jsPDF}=window.jspdf;
+const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+const date=document.getElementById('ctrl-date').value;
+const agent=document.getElementById('ctrl-agent').value||'—';
+const logement=document.getElementById('ctrl-logement').value||'—';
+const generalRemarks=document.getElementById('general-remarks').value;
+const W=210,M=14;let y=M;
+const fmtDate=d=>{if(!d)return'—';const[yr,mo,da]=d.split('-');return`${da}/${mo}/${yr}`;};
+doc.setFillColor(45,62,80);doc.rect(0,0,W,32,'F');
+doc.setTextColor(255,255,255);doc.setFontSize(18);doc.setFont('helvetica','bold');
+doc.text('FICHE DE CONTROLE MENAGE',M,13);
+doc.setFontSize(10);doc.setFont('helvetica','normal');
+doc.text('La Conciergerie des Sacres',M,20);
+doc.setFontSize(9);doc.text(`Date : ${fmtDate(date)}   |   Agent : ${agent}   |   Logement : ${logement}`,M,27);
+y=40;
+let tOk=0,tNok=0,tP=0,tA=0;
+SECTIONS.forEach(s=>{s.items.forEach(i=>{const st=state[s.id][i].status;if(st==='ok')tOk++;else if(st==='nok')tNok++;else tP++;tA++;});});
+const cW=52,cH=16,gap=8;
+[[tOk,'OK',[230,248,236],[26,112,58]],[tNok,'Non OK',[253,236,234],[192,57,43]],[tP,'En attente',[245,244,240],[107,105,96]]].forEach(([num,label,bg,fg],i)=>{const cx=M+i*(cW+gap);doc.setFillColor(...bg);doc.roundedRect(cx,y,cW,cH,3,3,'F');doc.setTextColor(...fg);doc.setFontSize(14);doc.setFont('helvetica','bold');doc.text(String(num),cx+cW/2,y+8,{align:'center'});doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text(label,cx+cW/2,y+13,{align:'center'});});
+y+=cH+10;
+const colX=[M,M+90,M+120];const rowH=7;
+SECTIONS.forEach(section=>{
+if(y>265){doc.addPage();y=M;}
+doc.setFillColor(45,62,80);doc.roundedRect(M,y,W-2*M,8,2,2,'F');
+doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+doc.text(section.title.toUpperCase(),M+3,y+5.5);y+=9;
+doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor(100,100,100);
+doc.text('Element',colX[0]+1,y+4);doc.text('Statut',colX[1]+1,y+4);doc.text('Remarque',colX[2]+1,y+4);
+y+=6;doc.setDrawColor(220,220,215);doc.line(M,y,W-M,y);y+=1;
+section.items.forEach((item,idx)=>{
+if(y>268){doc.addPage();y=M;}
+const st=state[section.id][item].status;const remark=state[section.id][item].remark;
+if(idx%2===0){doc.setFillColor(248,247,244);doc.rect(M,y,W-2*M,rowH,'F');}
+doc.setTextColor(30,30,24);doc.setFontSize(8);doc.setFont('helvetica','normal');
+doc.text(item,colX[0]+2,y+4.5);
+if(st==='ok'){doc.setFillColor(230,248,236);doc.setDrawColor(180,220,200);doc.roundedRect(colX[1]+1,y+1,22,5,1.5,1.5,'FD');doc.setTextColor(26,92,50);doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text('OK',colX[1]+12,y+4.7,{align:'center'});}
+else if(st==='nok'){doc.setFillColor(253,236,234);doc.setDrawColor(245,192,187);doc.roundedRect(colX[1]+1,y+1,22,5,1.5,1.5,'FD');doc.setTextColor(123,29,20);doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text('NOK',colX[1]+12,y+4.7,{align:'center'});}
+else{doc.setTextColor(180,175,165);doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.text('-',colX[1]+2,y+4.5);}
+if(remark){doc.setTextColor(100,98,90);doc.setFontSize(7);doc.setFont('helvetica','italic');const lines=doc.splitTextToSize(remark,W-M-colX[2]-4);doc.text(lines[0],colX[2]+2,y+4.5);}
+y+=rowH;});y+=4;});
+if(generalRemarks){if(y>240){doc.addPage();y=M;}doc.setFillColor(45,62,80);doc.roundedRect(M,y,W-2*M,8,2,2,'F');doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');doc.text('REMARQUES GENERALES',M+3,y+5.5);y+=11;doc.setTextColor(40,40,40);doc.setFontSize(8.5);doc.setFont('helvetica','normal');const lines=doc.splitTextToSize(generalRemarks,W-2*M-4);doc.text(lines,M+2,y);y+=lines.length*5+8;}
+if(photos.length>0){doc.addPage();let py=M;doc.setFillColor(45,62,80);doc.rect(0,0,W,14,'F');doc.setTextColor(255,255,255);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('PHOTOS DU CONTROLE',M,9.5);py=22;const imgW=(W-2*M-8)/2;const imgH=imgW*0.70;let col=0;for(let i=0;i<photos.length;i++){if(py+imgH+12>290){doc.addPage();py=M;}const px=M+col*(imgW+8);try{const fmt=photos[i].dataUrl.split(';')[0].split('/')[1].toUpperCase().replace('JPG','JPEG')||'JPEG';
+        doc.addImage(photos[i].dataUrl,fmt,px,py,imgW,imgH);doc.setDrawColor(200,198,192);doc.roundedRect(px,py,imgW,imgH,2,2,'S');if(photos[i].caption){doc.setFillColor(240,238,234);doc.rect(px,py+imgH,imgW,6,'F');doc.setTextColor(80,78,70);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text(photos[i].caption,px+imgW/2,py+imgH+4,{align:'center'});}}catch(e){}col++;if(col===2){col=0;py+=imgH+(photos[i].caption?10:6);}}}
+const pc=doc.internal.getNumberOfPages();for(let i=1;i<=pc;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(180,175,165);doc.setFont('helvetica','normal');doc.text(`La Conciergerie des Sacres - ${fmtDate(date)} - ${logement} - Page ${i}/${pc}`,W/2,295,{align:'center'});}
+const fn=`controle_${(logement||'logement').replace(/\s+/g,'_')}_${date||'date'}.pdf`;
+doc.save(fn);document.getElementById('spinner').classList.remove('active');}
+const origGen=generatePDF;
+window.generatePDF=async function(){document.getElementById('spinner').classList.add('active');await new Promise(r=>setTimeout(r,80));await origGen();};
+(function init(){const t=new Date();const p=n=>String(n).padStart(2,'0');document.getElementById('ctrl-date').value=`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;initState();buildSections();updateStats();})();
+</script>
+</body>
+</html>
